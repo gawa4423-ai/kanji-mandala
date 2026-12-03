@@ -214,7 +214,7 @@ function fit(){ /* 全体が画面に入るように */
   const P=G.pts;if(!P.length)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
   for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
   const W=cv.clientWidth,H=cv.clientHeight,k=Math.max(.05,Math.min(1.4,.92*Math.min(W/(x1-x0+40),H/(y1-y0+40))));
-  d3.select(cv).transition().duration(reduce?0:600).call(zoom.transform,d3.zoomIdentity.translate(-(x0+x1)/2*k,-(y0+y1)/2*k).scale(k));
+  d3.select(cv).transition().duration(reduce?0:600).call(zoom.transform,d3.zoomIdentity.translate(W/2-(x0+x1)/2*k,H/2-(y0+y1)/2*k).scale(k));
 }
 
 function hl(){ /* 強調する字の集合 */
@@ -231,7 +231,7 @@ function draw(){
   const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
   if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
-  ctx.translate(W/2+tf.x,H/2+tf.y);ctx.scale(tf.k,tf.k);
+  ctx.translate(tf.x,tf.y);ctx.scale(tf.k,tf.k);
   const P=G.pts,{on,near,s}=hl(),focus=on.size>0;
   const E=G.E;
   const a=Math.max(.012,Math.min(.25,40/Math.sqrt(E.length+1)/ (focus?2.5:1)));
@@ -247,7 +247,7 @@ function draw(){
   const glyph=tf.k>=.9,fs=13;
   ctx.font=`700 ${fs}px "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.lineWidth=3;ctx.strokeStyle=col.bg;ctx.lineJoin='round';
-  const W2=W/2/tf.k+20,H2=H/2/tf.k+20,cx=-tf.x/tf.k,cy=-tf.y/tf.k;
+  const W2=W/2/tf.k+20,H2=H/2/tf.k+20,cx=(W/2-tf.x)/tf.k,cy=(H/2-tf.y)/tf.k;
   for(const p of P){
     if(Math.abs(p.x-cx)>W2||Math.abs(p.y-cy)>H2)continue;
     const isOn=on.has(p.i),isNear=near.has(p.i);
@@ -328,22 +328,26 @@ document.addEventListener('click',e=>{
   if(isRad&&st.mode!=='rad'){st.mode='rad';st.part=p;rebuild();return}
   st.part=st.part===p?null:p;card();draw();
 });
-function center(k){const i=G.idx.get(k);if(i===undefined||!G.pts)return;const p=G.pts[i];const kk=Math.max(tf.k,1.2);d3.select(cv).transition().duration(reduce?0:500).call(zoom.transform,d3.zoomIdentity.translate(-p.x*kk,-p.y*kk).scale(kk))}
+function center(k){const i=G.idx.get(k);if(i===undefined||!G.pts)return;const p=G.pts[i];const kk=Math.max(tf.k,1.2);d3.select(cv).transition().duration(reduce?0:500).call(zoom.transform,d3.zoomIdentity.translate(cv.clientWidth/2-p.x*kk,cv.clientHeight/2-p.y*kk).scale(kk))}
 const zoom=d3.zoom().scaleExtent([.2,8]).on('zoom',e=>{tf=e.transform;draw()});
 d3.select(cv).call(zoom).on('dblclick.zoom',null);
 cv.addEventListener('click',e=>{
   if(!G||!G.pts)return;const r=cv.getBoundingClientRect();
-  const x=(e.clientX-r.left-r.width/2-tf.x)/tf.k,y=(e.clientY-r.top-r.height/2-tf.y)/tf.k;
+  const x=(e.clientX-r.left-tf.x)/tf.k,y=(e.clientY-r.top-tf.y)/tf.k;
   let best=null,bd=(14/tf.k)**2;for(const p of G.pts){const d=(p.x-x)**2+(p.y-y)**2;if(d<bd){bd=d;best=p}}
   st.part=null;st.sel=best?G.nodes[best.i].k:null;card();draw();
 });
-new ResizeObserver(draw).observe(fig);
+/* 拡大の基準は図の左上。枠の大きさが変わったら、中心がずれないように平行移動する */
+let lastW=0,lastH=0;
+const onResize=()=>{const W=cv.clientWidth,H=cv.clientHeight;if(lastW&&(W!==lastW||H!==lastH))d3.select(cv).call(zoom.translateBy,(W-lastW)/2/tf.k,(H-lastH)/2/tf.k);lastW=W;lastH=H;draw()};
+new ResizeObserver(onResize).observe(fig);
 
 const txt=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.text()});
 Promise.all([txt('data/kanjidic.txt'),txt('data/parts.txt')]).then(([t,u])=>{
   const parts=new Map(u.split('\n').filter(Boolean).map(l=>{const i=l.indexOf(',');return[l.slice(0,i),l.slice(i+1)]}));
   ALL=t.split('\n').filter(Boolean).map(l=>{const[k,g,r,on,kun]=l.split(',');return{k,g:+g,r:+r,on,kun,c:[...(parts.get(k)||'')]}});
   $('loading').remove();
+  lastW=cv.clientWidth;lastH=cv.clientHeight;d3.select(cv).call(zoom.transform,d3.zoomIdentity.translate(lastW/2,lastH/2));
   colors();rebuild();
   document.fonts&&document.fonts.ready.then(draw);
 }).catch(()=>{$('loading').textContent='データを読み込めませんでした。再読み込みしてください。'});
