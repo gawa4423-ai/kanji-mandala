@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>漢字曼荼羅</title>
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday(学び・好奇心)
+   IDEA 漢和辞典の部首索引と、墨で描いた字のネットワーク
+   PICTURE 全幅の力学グラフ。節点は字そのもの、線は「同じ部首/同じ形」
+   COLOUR 白地、墨 #16181d、朱 #e03a1e(選択)、藍 #2648a8(つながる字)
+   TYPE Zen Kaku Gothic New 900 / 400
+   LAYOUT 上に題と操作列、その下に全幅のグラフ+右に選んだ字の札。下に数で見る比較。電話では題→グラフ→札→数 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101216);--ink:light-dark(#16181d,#eceae4);--mute:light-dark(#6a6d75,#9a9ca3);--line:light-dark(#dcdde0,#2c2f36);--soft:light-dark(#f3f3f1,#181b21);--shu:light-dark(#e03a1e,#ff6a4a);--ai:light-dark(#2648a8,#7f9dff);--edge:light-dark(#16181d,#eceae4);accent-color:var(--shu)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-weight:900;font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+.lede{margin:0;color:var(--mute);max-width:62ch}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:18px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden}
+.seg button{font:inherit;font-weight:700;background:none;color:var(--ink);border:0;padding:8px 16px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--shu);outline-offset:2px}
+label.f{display:inline-flex;gap:8px;align-items:center;font-size:15px}
+select,input[type=search]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--mute);border-radius:8px;padding:6px 10px;min-height:40px}
+input[type=search]{width:7.5em}
+input[type=range]{width:110px}
+.only-shape[hidden]{display:none}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:0;border-bottom:1px solid var(--line)}
+.fig{position:relative;height:min(72svh,760px);min-height:420px;background:var(--bg);touch-action:none}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
+.legend{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap;pointer-events:none;background:color-mix(in srgb,var(--bg) 80%,transparent);padding:4px 8px;border-radius:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.busy{position:absolute;top:10px;right:12px;font-size:14px;font-weight:700;color:var(--bg);background:var(--ink);padding:4px 12px;border-radius:999px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+.card{border-left:1px solid var(--line);padding:18px 20px;max-height:min(72svh,760px);min-height:420px;overflow:auto;background:var(--soft)}
+.big{font-size:88px;font-weight:900;line-height:1;margin:0}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:15px;margin:12px 0 4px}
+.meta dt{color:var(--mute)}
+.meta dd{margin:0}
+.parts{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.chip{font:inherit;font-size:18px;min-width:40px;min-height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer;padding:0 8px}
+.chip[aria-pressed=true]{border-color:var(--shu);color:var(--shu);box-shadow:inset 0 0 0 1px var(--shu)}
+.chip small{font-size:12px;color:var(--mute);margin-left:3px}
+h2{font-size:15px;margin:14px 0 4px;font-weight:700}
+.grp{margin:0 0 10px}
+.grp p{margin:0 0 2px;font-size:14px;color:var(--mute)}
+.glyphs{font-size:20px;line-height:1.5;word-break:break-all}
+.glyphs button{font:inherit;background:none;border:0;color:var(--ai);padding:0 1px;cursor:pointer}
+.glyphs button:hover{color:var(--shu)}
+.hint{font-size:14px;color:var(--mute);margin:8px 0 0}
+.find{font-size:clamp(22px,2.6vw,30px);font-weight:900;line-height:1.25;letter-spacing:-.01em;margin:0 0 18px;max-width:34ch}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 40px}
+.col h3{margin:0 0 8px;font-size:18px}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(7.5em,1fr));gap:10px;margin-bottom:16px}
+.num b{display:block;font-size:30px;font-weight:900;line-height:1.1;white-space:nowrap}
+.num span{font-size:13px;color:var(--mute)}
+.bars{display:grid;grid-template-columns:2.2em minmax(0,1fr) max-content;gap:4px 10px;align-items:center;font-size:14px}
+.bars button{font:inherit;font-size:20px;background:none;border:0;color:var(--ink);cursor:pointer;padding:0}
+.bar{height:12px;background:var(--line);border-radius:2px}
+.bar div{height:100%;background:var(--ink);border-radius:2px}
+.col.on .bar div{background:var(--shu)}
+.bars .v{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:22px}
+.note a{color:inherit}
+.swatch{position:absolute;width:0;height:0;overflow:hidden}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}.card{border-left:0;border-top:1px solid var(--line);max-height:none;min-height:0}.fig{height:62svh;min-height:360px}.head{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cmp{grid-template-columns:minmax(0,1fr)}.big{font-size:64px}}
+</style>
+
+<header class="band" style="padding-bottom:0">
+ <div class="wrap">
+  <div class="head">
+   <div>
+    <h1>漢字曼荼羅</h1>
+    <p class="lede">字を点にして、同じ部首、または同じ形(口・言・木…)を持つ字どうしを線で結んだグラフです。字をタップすると、何でつながっているかが横(スマホでは図の下)に出ます。</p>
+   </div>
+  </div>
+  <div class="ctrl" role="group" aria-label="グラフの条件">
+   <div class="seg" role="group" aria-label="つなぎ方">
+    <button type="button" id="mRad" aria-pressed="true">同じ部首</button>
+    <button type="button" id="mShape" aria-pressed="false">同じ形を含む</button>
+   </div>
+   <label class="f">範囲
+    <select id="scope">
+     <option value="1">小1(80字)</option>
+     <option value="2">小2まで(240字)</option>
+     <option value="3" selected>小3まで(440字)</option>
+     <option value="4">小4まで(642字)</option>
+     <option value="6">小6まで(1026字)</option>
+     <option value="8">常用漢字(2136字)</option>
+     <option value="9">＋人名用漢字(2998字)</option>
+     <option value="10">＋JIS第1・第2水準(6462字)</option>
+     <option value="11">KANJIDIC2の全字(13108字)</option>
+    </select>
+   </label>
+   <label class="f only-shape" hidden>共有する形が <input type="range" id="thr" min="1" max="4" value="1"> <output id="thrV">1</output>つ以上</label>
+   <label class="f only-shape" hidden><input type="checkbox" id="tiny"> 一・丨・丿など1画の形も数える</label>
+   <label class="f">字を探す <input type="search" id="q" placeholder="例 語" maxlength="1"></label>
+  </div>
+ </div>
+</header>
+
+<section class="band" style="padding-block:0">
+ <div class="wrap stage">
+  <div class="fig" id="fig">
+   <canvas id="cv" aria-label="漢字のネットワーク図"></canvas>
+   <div class="loading" id="loading">字のデータを読み込み中…</div>
+   <div class="busy" id="busy" hidden>計算中…</div>
+   <div class="legend"><span><i style="background:var(--shu)"></i>選んだ字・形</span><span><i style="background:var(--ai)"></i>つながる字</span><span>ドラッグで移動、ホイール・ピンチで拡大</span></div>
+  </div>
+  <aside class="card" id="card" aria-live="polite"></aside>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <p class="find" id="find"></p>
+  <div class="cmp">
+   <div class="col" id="colRad"></div>
+   <div class="col" id="colShape"></div>
+  </div>
+  <p class="note">島 = 線でたどって行き来できる字のまとまり(連結成分)。分解は「左右・上下に分けられる部分」を階層ごとにすべて数えるので、語は 言・吾・口・五 などを含みます。言・自・頁・見など一部の分解は手で補っています。範囲を広げるほど時間がかかり、1万字を超えると配置に十数秒かかります。JIS第2水準より先の珍しい字は、端末に字形がないと四角で表示されることがあります。</p>
+  <p class="note">出典:字・部首・学年・読みは <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a>(© Electronic Dictionaries Research Group、<a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a>)。形の分解は <a href="https://github.com/cjkvi/cjkvi-ids">cjkvi-ids</a>(<a href="https://www.chise.org/ids/">CHISE IDS</a> に基づく、GPL v2 以降)。この2つから作ったデータは GPL-3.0 以降で公開しています。詳しくは <a href="https://github.com/gawa4423-ai/kanji-mandala">リポジトリの README</a>。</p>
+ </div>
+</section>
+<span class="swatch" id="sInk" style="color:var(--ink)"></span><span class="swatch" id="sShu" style="color:var(--shu)"></span><span class="swatch" id="sAi" style="color:var(--ai)"></span><span class="swatch" id="sBg" style="color:var(--bg)"></span><span class="swatch" id="sMute" style="color:var(--mute)"></span>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+const TINY=new Set([..."一丨丿丶乙乚亅乀乛𠃌𠃊𠄌乁⺄𠃋𠃍𠃑𡿨㇀𠄎𠃜𠂆"]);
+const LV={1:'小1',2:'小2',3:'小3',4:'小4',5:'小5',6:'小6',8:'常用(中学以降)',9:'人名用漢字',10:'JIS第1・第2水準',11:'その他(JIS補助など)'};
+const radChar=r=>String.fromCodePoint(0x2F00+r-1).normalize('NFKC');
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const st={mode:'rad',scope:3,thr:1,tiny:false,sel:'語',part:null};
+let ALL=[],G=null,sim=null,tf=d3.zoomIdentity,col={},raf=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const cv=$('cv'),ctx=cv.getContext('2d'),fig=$('fig');
+
+function colors(){for(const[k,id]of[['ink','sInk'],['shu','sShu'],['ai','sAi'],['bg','sBg'],['mute','sMute']])col[k]=getComputedStyle($(id)).color;draw()}
+new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colors);
+
+/* 1字の「キー」の集合:部首なら1つ、形なら自分+部品 */
+function keysOf(n,mode,tiny){
+  if(mode==='rad')return['r'+n.r];
+  const s=[n.k,...n.c].filter(c=>tiny||!TINY.has(c));
+  return [...new Set(s)];
+}
+/* グラフを作る:辺はキーを共有する数 >= thr。辺は全部は持たず、数えながら最大6万本だけ無作為に残す */
+const cache=new Map();
+function build(mode,scope,thr,tiny){
+  const ck=[mode,scope,thr,tiny].join();if(cache.has(ck))return cache.get(ck);
+  const nodes=ALL.filter(n=>n.g<=scope);
+  const N=nodes.length,idx=new Map(nodes.map((n,i)=>[n.k,i]));
+  const groups=new Map(),memb=nodes.map(()=>[]);
+  nodes.forEach((n,i)=>{for(const k of keysOf(n,mode,tiny)){let g=groups.get(k);if(!g){g=[];groups.set(k,g)}g.push(i);memb[i].push(g)}});
+  const p=new Int32Array(N);for(let i=0;i<N;i++)p[i]=i;
+  const f=x=>{while(p[x]!==x)x=p[x]=p[p[x]];return x};
+  if(thr===1)for(const g of groups.values())for(let t=1;t<g.length;t++)p[f(g[t])]=f(g[0]);
+  const deg=new Uint32Array(N),cnt=new Int32Array(N),touched=new Int32Array(N),CAP=60000,E=[];
+  let ecount=0;
+  for(let i=0;i<N;i++){
+    let tn=0;
+    for(const g of memb[i]){if(g.length<2)continue;let lo=0,hi=g.length;while(lo<hi){const m=(lo+hi)>>1;if(g[m]<=i)lo=m+1;else hi=m}
+      for(let t=lo;t<g.length;t++){const j=g[t];if(cnt[j]===0)touched[tn++]=j;cnt[j]++}}
+    for(let t=0;t<tn;t++){const j=touched[t],c=cnt[j];cnt[j]=0;if(c<thr)continue;
+      ecount++;deg[i]++;deg[j]++;if(thr>1)p[f(i)]=f(j);
+      if(E.length<CAP)E.push([i,j,c]);else{const r=Math.floor(Math.random()*ecount);if(r<CAP)E[r]=[i,j,c]}}
+  }
+  const sizes=new Map();for(let i=0;i<N;i++){const r=f(i);sizes.set(r,(sizes.get(r)||0)+1)}
+  const comps=[...sizes.values()].sort((a,b)=>b-a);
+  const G0={mode,thr,tiny,nodes,idx,groups,memb,E,ecount,comps,deg,iso:comps.filter(s=>s===1).length};
+  cache.set(ck,G0);return G0;
+}
+function neighbors(g,s){ /* 選んだ字と線で結ばれる字 */
+  const c=new Map();for(const m of g.memb[s])for(const j of m)if(j!==s)c.set(j,(c.get(j)||0)+1);
+  const out=new Set();for(const[j,v]of c)if(v>=g.thr)out.add(j);return out;
+}
+
+function layout(){
+  if(sim)sim.stop();
+  const {nodes,E,groups,ecount}=G;
+  const prev=new Map((G.prevPos||[]).map(d=>[d.k,d]));
+  const pts=nodes.map((n,i)=>{const o=prev.get(n.k);return{i,k:n.k,x:o?o.x:(Math.random()-.5)*400,y:o?o.y:(Math.random()-.5)*400}});
+  let links,hubs=[];
+  if(ecount<=12000){links=E.map(([a,b,c])=>({source:a,target:b,w:c}))}
+  else{ /* 辺が多すぎる時は「形の点」を見えない中継点にして配置だけ計算 */
+    links=[];let h=pts.length;
+    for(const[k,m]of groups){if(m.length<2)continue;hubs.push({i:h,hub:true,x:0,y:0});for(const i of m)links.push({source:i,target:h,w:1});h++}
+  }
+  const all=pts.concat(hubs);
+  const sz=Math.sqrt(nodes.length);
+  sim=d3.forceSimulation(all)
+    .force('link',d3.forceLink(links).distance(l=>hubs.length?18:24/Math.sqrt(l.w||1)))
+    .force('charge',d3.forceManyBody().strength(d=>d.hub?-4:-28).distanceMax(260))
+    .force('collide',d3.forceCollide(7))
+    .force('x',d3.forceX().strength(.045)).force('y',d3.forceY().strength(.045))
+    .alphaDecay(nodes.length>4000?.06:.035).on('tick',queue).on('end',()=>{G.prevPos=pts;if(fitPending){fitPending=false;fit()}draw()});
+  G.pts=pts;
+  if(reduce){sim.stop();for(let i=0;i<160;i++)sim.tick();if(fitPending){fitPending=false;fit()}draw()}
+}
+function fit(){ /* 全体が画面に入るように */
+  const P=G.pts;if(!P.length)return;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const p of P){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)}
+  const W=cv.clientWidth,H=cv.clientHeight,k=Math.max(.05,Math.min(1.4,.92*Math.min(W/(x1-x0+40),H/(y1-y0+40))));
+  d3.select(cv).transition().duration(reduce?0:600).call(zoom.transform,d3.zoomIdentity.translate(-(x0+x1)/2*k,-(y0+y1)/2*k).scale(k));
+}
+
+function hl(){ /* 強調する字の集合 */
+  const on=new Set(),near=new Set();
+  if(st.part&&st.mode==='shape'){const m=G.groups.get(st.part)||[];m.forEach(i=>on.add(i))}
+  else if(st.part&&st.mode==='rad'){const m=G.groups.get(st.part)||[];m.forEach(i=>on.add(i))}
+  const s=G.idx.get(st.sel);
+  if(s!==undefined&&!st.part){on.add(s);return{on,near:neighbors(G,s),s}}
+  return{on,near,s};
+}
+function queue(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})}
+function draw(){
+  if(!G||!G.pts)return;
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  ctx.translate(W/2+tf.x,H/2+tf.y);ctx.scale(tf.k,tf.k);
+  const P=G.pts,{on,near,s}=hl(),focus=on.size>0;
+  const E=G.E;
+  const a=Math.max(.012,Math.min(.25,40/Math.sqrt(E.length+1)/ (focus?2.5:1)));
+  ctx.lineWidth=.6/tf.k;ctx.strokeStyle=col.ink;ctx.globalAlpha=a;ctx.beginPath();
+  for(const[x,y]of E){ctx.moveTo(P[x].x,P[x].y);ctx.lineTo(P[y].x,P[y].y)}
+  ctx.stroke();ctx.globalAlpha=1;
+  if(focus){ /* 強調する辺 */
+    ctx.lineWidth=1.3/tf.k;ctx.beginPath();
+    if(s!==undefined&&!st.part){ctx.strokeStyle=col.ai;for(const n of near){ctx.moveTo(P[s].x,P[s].y);ctx.lineTo(P[n].x,P[n].y)}}
+    else if(on.size<=200){ctx.strokeStyle=col.shu;ctx.globalAlpha=on.size>60?.25:.6;const m=[...on];for(let i=0;i<m.length;i++)for(let j=i+1;j<m.length;j++){ctx.moveTo(P[m[i]].x,P[m[i]].y);ctx.lineTo(P[m[j]].x,P[m[j]].y)}}
+    ctx.stroke();ctx.globalAlpha=1;
+  }
+  const glyph=tf.k>=.9,fs=13;
+  ctx.font=`700 ${fs}px "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=3;ctx.strokeStyle=col.bg;ctx.lineJoin='round';
+  const W2=W/2/tf.k+20,H2=H/2/tf.k+20,cx=-tf.x/tf.k,cy=-tf.y/tf.k;
+  for(const p of P){
+    if(Math.abs(p.x-cx)>W2||Math.abs(p.y-cy)>H2)continue;
+    const isOn=on.has(p.i),isNear=near.has(p.i);
+    const c=isOn?col.shu:isNear?col.ai:col.ink;
+    ctx.globalAlpha=focus&&!isOn&&!isNear?.28:1;
+    if(glyph||isOn||isNear){
+      const big=p.i===s&&!st.part?1.7:1;
+      if(big>1)ctx.font=`900 ${fs*big}px "Zen Kaku Gothic New",sans-serif`;
+      ctx.strokeText(G.nodes[p.i].k,p.x,p.y);ctx.fillStyle=c;ctx.fillText(G.nodes[p.i].k,p.x,p.y);
+      if(big>1)ctx.font=`700 ${fs}px "Zen Kaku Gothic New",sans-serif`;
+    }else{ctx.fillStyle=c;ctx.beginPath();ctx.arc(p.x,p.y,2.6/Math.sqrt(tf.k),0,7);ctx.fill()}
+  }
+  ctx.globalAlpha=1;
+}
+
+/* 右の札 */
+function card(){
+  const el=$('card');const n=ALL.find(x=>x.k===st.sel);
+  if(!n){el.innerHTML='<p class="hint">グラフの字をタップしてください。</p>';return}
+  const inScope=G.idx.has(n.k);
+  const keys=keysOf(n,'shape',st.tiny);
+  let h=`<p class="big">${esc(n.k)}</p><dl class="meta"><dt>読み</dt><dd>${esc([n.on,n.kun].filter(Boolean).join('・')||'—')}</dd><dt>学年</dt><dd>${LV[n.g]}</dd><dt>部首</dt><dd><button class="chip" data-part="r${n.r}" aria-pressed="${st.part==='r'+n.r}">${esc(radChar(n.r))}<small>${n.r}</small></button></dd></dl>`;
+  if(!inScope)h+=`<p class="hint">この字は今の範囲に入っていません。範囲を広げると図に出ます。</p>`;
+  h+=`<h2>含む形</h2><div class="parts">${keys.map(k=>`<button class="chip" data-part="${esc(k)}" aria-pressed="${st.part===k}">${esc(k)}</button>`).join('')}</div>`;
+  const idx=G.idx.get(n.k);
+  const list=(m,label)=>{const o=m.filter(i=>i!==idx).map(i=>G.nodes[i].k);if(!o.length)return'';return`<div class="grp"><p>${label} ${o.length}字</p><div class="glyphs">${o.slice(0,120).map(k=>`<button data-k="${esc(k)}">${esc(k)}</button>`).join('')}${o.length>120?' …':''}</div></div>`};
+  h+=`<h2>${st.mode==='rad'?'同じ部首の字':'同じ形を持つ字'}(範囲内)</h2>`;
+  if(st.mode==='rad'){h+=list(G.groups.get('r'+n.r)||[],esc(radChar(n.r))+' 部')||'<p class="hint">範囲内にほかにありません(孤立)。</p>'}
+  else{let any='';for(const k of keys){any+=list(G.groups.get(k)||[],'「'+esc(k)+'」を含む')}h+=any||'<p class="hint">範囲内に同じ形の字がありません(孤立)。</p>';
+    if(st.thr>1&&idx!==undefined)h+=`<p class="hint">いま線で結んでいるのは、形を${st.thr}つ以上共有する ${G.deg[idx].toLocaleString()}字。</p>`}
+  el.innerHTML=h;
+}
+
+function statsCol(g,on){
+  const N=g.nodes.length,top=g.comps[0]||0;
+  const gs=[...g.groups.entries()].filter(([,m])=>m.length>1).sort((a,b)=>b[1].length-a[1].length).slice(0,10);
+  const mx=gs.length?gs[0][1].length:1;
+  const lab=k=>k[0]==='r'&&g.mode==='rad'?radChar(+k.slice(1)):k;
+  return `<h3>${g.mode==='rad'?'同じ部首でつなぐ':'同じ形でつなぐ'+(g.thr>1?`(${g.thr}つ以上共有)`:'')}</h3>
+  <div class="nums"><div class="num"><b>${g.comps.length.toLocaleString()}</b><span>島の数</span></div><div class="num"><b>${Math.round(top/N*100)}%</b><span>最大の島に入る字</span></div><div class="num"><b>${g.ecount.toLocaleString()}</b><span>線の本数${g.ecount>g.E.length?'(図は6万本に間引き)':''}</span></div><div class="num"><b>${g.iso}</b><span>ひとりぼっちの字</span></div></div>
+  <div class="bars">${gs.map(([k,m])=>`<button data-part="${esc(k)}" data-mode="${g.mode}" title="強調する">${esc(lab(k))}</button><div class="bar"><div style="width:${m.length/mx*100}%"></div></div><span class="v">${m.length}字</span>`).join('')}</div>`;
+}
+const pct=(a,N)=>{const v=a/N*100;return (v>=99.5&&a<N?v.toFixed(1):Math.round(v))+'%'};
+function stats(){
+  const other=st.mode==='rad'?build('shape',st.scope,st.thr,st.tiny):build('rad',st.scope,1,st.tiny);
+  const R=st.mode==='rad'?G:other,S=st.mode==='rad'?other:G;
+  $('colRad').innerHTML=statsCol(R);$('colShape').innerHTML=statsCol(S);
+  $('colRad').classList.toggle('on',st.mode==='rad');$('colShape').classList.toggle('on',st.mode==='shape');
+  const N=R.nodes.length;
+  $('find').textContent=`${N}字を部首で結ぶと ${R.comps.length}の島に分かれ、最大の島でも ${Math.round(R.comps[0]/N*100)}%。同じ形で結ぶと ${S.comps.length===1?'すべてが1つにつながる':'最大の島に'+pct(S.comps[0],N)+'(孤立は'+S.iso+'字)'}。`;
+}
+
+let lastScope=0,fitPending=false;
+function rebuild(){
+  document.querySelectorAll('.only-shape').forEach(e=>e.hidden=st.mode!=='shape');
+  $('mRad').setAttribute('aria-pressed',st.mode==='rad');$('mShape').setAttribute('aria-pressed',st.mode==='shape');
+  $('busy').hidden=false;
+  setTimeout(()=>{ /* 重い計算の前に「計算中」を描かせる */
+    const prevPos=G&&G.pts;
+    G=build(st.mode,st.scope,st.thr,st.tiny);G.prevPos=prevPos;if(st.scope!==lastScope){fitPending=true;lastScope=st.scope}
+    layout();card();stats();$('busy').hidden=true;
+  },30);
+}
+
+/* 操作 */
+$('mRad').onclick=()=>{st.mode='rad';st.part=null;rebuild()};
+$('mShape').onclick=()=>{st.mode='shape';st.part=null;rebuild()};
+$('scope').onchange=e=>{st.scope=+e.target.value;rebuild()};
+$('thr').oninput=e=>{st.thr=+e.target.value;$('thrV').textContent=st.thr};
+$('thr').onchange=()=>rebuild();
+$('tiny').onchange=e=>{st.tiny=e.target.checked;rebuild()};
+$('q').oninput=e=>{const k=[...e.target.value.trim()][0];if(!k)return;const n=ALL.find(x=>x.k===k);if(n){st.sel=k;st.part=null;if(n.g>st.scope){st.scope=n.g;$('scope').value=String(n.g<=4?n.g:n.g<=6?6:n.g);st.scope=+$('scope').value;rebuild()}else{card();draw();center(k)}}};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-part],[data-k]');if(!b)return;
+  if(b.dataset.k){st.sel=b.dataset.k;st.part=null;card();draw();center(st.sel);return}
+  if(b.dataset.mode&&b.dataset.mode!==st.mode){st.mode=b.dataset.mode;st.part=b.dataset.part;rebuild();return}
+  const p=b.dataset.part,isRad=p[0]==='r'&&/^r\d+$/.test(p);
+  if(isRad&&st.mode!=='rad'){st.mode='rad';st.part=p;rebuild();return}
+  st.part=st.part===p?null:p;card();draw();
+});
+function center(k){const i=G.idx.get(k);if(i===undefined||!G.pts)return;const p=G.pts[i];const kk=Math.max(tf.k,1.2);d3.select(cv).transition().duration(reduce?0:500).call(zoom.transform,d3.zoomIdentity.translate(-p.x*kk,-p.y*kk).scale(kk))}
+const zoom=d3.zoom().scaleExtent([.2,8]).on('zoom',e=>{tf=e.transform;draw()});
+d3.select(cv).call(zoom).on('dblclick.zoom',null);
+cv.addEventListener('click',e=>{
+  if(!G||!G.pts)return;const r=cv.getBoundingClientRect();
+  const x=(e.clientX-r.left-r.width/2-tf.x)/tf.k,y=(e.clientY-r.top-r.height/2-tf.y)/tf.k;
+  let best=null,bd=(14/tf.k)**2;for(const p of G.pts){const d=(p.x-x)**2+(p.y-y)**2;if(d<bd){bd=d;best=p}}
+  st.part=null;st.sel=best?G.nodes[best.i].k:null;card();draw();
+});
+new ResizeObserver(draw).observe(fig);
+
+fetch('kanji-data.txt').then(r=>r.text()).then(t=>{
+  ALL=t.split('\n').map(l=>{const[k,g,r,on,kun,c]=l.split(',');return{k,g:+g,r:+r,on,kun,c:[...(c||'')]}});
+  $('loading').remove();
+  colors();rebuild();
+  document.fonts&&document.fonts.ready.then(draw);
+}).catch(()=>{$('loading').textContent='データを読み込めませんでした。再読み込みしてください。'});
+}
+</script>
+
+</html>
