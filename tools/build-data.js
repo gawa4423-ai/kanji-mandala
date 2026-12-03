@@ -1,4 +1,4 @@
-// 使い方: node tools/build-data.js <入力フォルダ> kanji-data.txt
+// 使い方: node tools/build-data.js <入力フォルダ> data
 // 入力フォルダには cjkvi-ids の ids.txt と、npm パッケージ kanji の dist/data/kanjidic/(KANJIDIC2 を1字1ファイルの JSON にしたもの)を置く。
 const fs=require('fs'),path=require('path');
 const D=process.argv[2] /* 入力フォルダ: ids.txt と kanjidic/ */;
@@ -8,7 +8,7 @@ for(const line of fs.readFileSync(D+'/ids.txt','utf8').split('\n')){
   if(!line||line[0]==='#')continue;const p=line.split('\t');
   const pick=p.slice(2).find(a=>/\[[A-Z]*J[A-Z]*\]/.test(a))||p[2];ids[p[1]]=pick.replace(/\[[A-Z]+\]$/,'');
 }
-Object.assign(ids,JSON.parse(fs.readFileSync(path.join(__dirname,'overrides.json'),'utf8')));
+Object.assign(ids,JSON.parse(fs.readFileSync(path.join(__dirname,'..','data','parts-overrides.json'),'utf8')));
 const isIDC=c=>c>='⿰'&&c<='⿿';const memo={};
 function comps(ch,d=0){if(memo[ch])return memo[ch];const s=new Set([ch]);const x=ids[ch];
   if(x&&x!==ch&&d<20)for(const c of [...x]){if(isIDC(c))continue;for(const y of comps(c,d+1))s.add(y)}return memo[ch]=s}
@@ -28,4 +28,6 @@ for(const f of fs.readdirSync(KD)){if(!f.endsWith('.json'))continue;
 }
 out.sort((a,b)=>a.g-b.g||a.fq-b.fq||a.sc-b.sc);
 const cnt={};out.forEach(o=>cnt[o.g]=(cnt[o.g]||0)+1);console.error(cnt,out.length);
-fs.writeFileSync(process.argv[3],out.map(o=>[o.k,o.g,o.rad,o.on,o.kun,o.c].join(',')).join('\n'));
+/* KANJIDIC2 由来(CC BY-SA)と CHISE IDS 由来(GPL)は別ファイルに書く */
+fs.writeFileSync(process.argv[3]+'/kanjidic.txt',out.map(o=>[o.k,o.g,o.rad,o.on,o.kun].join(',')).join('\n')+'\n');
+fs.writeFileSync(process.argv[3]+'/parts.txt',out.map(o=>o.k+','+o.c).join('\n')+'\n');

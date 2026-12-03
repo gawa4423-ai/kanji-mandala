@@ -129,7 +129,7 @@ h2{font-size:15px;margin:14px 0 4px;font-weight:700}
    <div class="col" id="colShape"></div>
   </div>
   <p class="note">島 = 線でたどって行き来できる字のまとまり(連結成分)。分解は「左右・上下に分けられる部分」を階層ごとにすべて数えるので、語は 言・吾・口・五 などを含みます。言・自・頁・見など一部の分解は手で補っています。範囲を広げるほど時間がかかり、1万字を超えると配置に十数秒かかります。JIS第2水準より先の珍しい字は、端末に字形がないと四角で表示されることがあります。</p>
-  <p class="note">出典:字・部首・学年・読みは <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a>(© Electronic Dictionaries Research Group、<a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a>)。形の分解は <a href="https://github.com/cjkvi/cjkvi-ids">cjkvi-ids</a>(<a href="https://www.chise.org/ids/">CHISE IDS</a> に基づく、GPL v2 以降)。この2つから作ったデータは GPL-3.0 以降で公開しています。詳しくは <a href="https://github.com/gawa4423-ai/kanji-mandala">リポジトリの README</a>。</p>
+  <p class="note">出典:字・部首・学年・読みは <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project">KANJIDIC2</a>(© James William Breen and The Electronic Dictionary Research and Development Group、<a href="https://www.edrdg.org/edrdg/licence.html">CC BY-SA 4.0</a>、2021年1月時点の版)を使っています。形の分解は <a href="https://github.com/cjkvi/cjkvi-ids">cjkvi-ids</a>(<a href="https://www.chise.org/ids/">CHISE IDS</a> に基づく、GPL v2 以降、2026年12月3日に取得)を使っています。データの詳細は <a href="https://github.com/gawa4423-ai/kanji-mandala">リポジトリの README</a> にあります。</p>
  </div>
 </section>
 <span class="swatch" id="sInk" style="color:var(--ink)"></span><span class="swatch" id="sShu" style="color:var(--shu)"></span><span class="swatch" id="sAi" style="color:var(--ai)"></span><span class="swatch" id="sBg" style="color:var(--bg)"></span><span class="swatch" id="sMute" style="color:var(--mute)"></span>
@@ -339,8 +339,10 @@ cv.addEventListener('click',e=>{
 });
 new ResizeObserver(draw).observe(fig);
 
-fetch('kanji-data.txt').then(r=>r.text()).then(t=>{
-  ALL=t.split('\n').map(l=>{const[k,g,r,on,kun,c]=l.split(',');return{k,g:+g,r:+r,on,kun,c:[...(c||'')]}});
+const txt=u=>fetch(u).then(r=>{if(!r.ok)throw new Error(u);return r.text()});
+Promise.all([txt('data/kanjidic.txt'),txt('data/parts.txt')]).then(([t,u])=>{
+  const parts=new Map(u.split('\n').filter(Boolean).map(l=>{const i=l.indexOf(',');return[l.slice(0,i),l.slice(i+1)]}));
+  ALL=t.split('\n').filter(Boolean).map(l=>{const[k,g,r,on,kun]=l.split(',');return{k,g:+g,r:+r,on,kun,c:[...(parts.get(k)||'')]}});
   $('loading').remove();
   colors();rebuild();
   document.fonts&&document.fonts.ready.then(draw);
